@@ -2,103 +2,84 @@
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import Chart from 'chart.js/auto';
-	import { render } from 'svelte/server';
 
 	let cards = $state<any[]>([]);
 	let dragDuration = $state<number>(300);
 
-	let chartCanvas: HTMLCanvasElement | null = null;
+	let chartCanvas = $state<HTMLCanvasElement | null>(null);
+	let chartInstance: Chart | null = null;
 
 	onMount(() => {
 		cards = [
-			{
-				label: 'Login1',
-				value: 18
-			},
-			{
-				label: 'Login2',
-				value: 12
-			},
-			{
-				label: 'Login3',
-				value: 8
-			},
-			{
-				label: 'Login4',
-				value: 6
-			},
-			{
-				label: 'Login5',
-				value: 4
-			},
-			{
-				label: 'Login6',
-				value: 2
-			},
-			{
-				label: 'Login7',
-				value: 1
-			},
-			{
-				label: 'Login8',
-				value: 0
-			},
-			{
-				label: 'Login9',
-				value: 0
-			},
-			{
-				label: 'Login10',
-				value: 0
-			}
+			{ label: 'Login1', value: 18 },
+			{ label: 'Login2', value: 12 },
+			{ label: 'Login3', value: 8 },
+			{ label: 'Login4', value: 6 },
+			{ label: 'Login5', value: 4 },
+			{ label: 'Login6', value: 2 },
+			{ label: 'Login7', value: 1 },
+			{ label: 'Login8', value: 1 },
+			{ label: 'Login9', value: 2 },
+			{ label: 'Login10', value: 9 }
 		];
-	});
 
-	$effect(() => {
 		renderChart();
 	});
 
-	function renderChart() {
-		if (chartCanvas) {
-			new Chart(chartCanvas, {
-				type: 'bar',
+	function renderChart(data: any[] = cards) {
+		if (!chartCanvas) return;
+
+		if (chartInstance) {
+			chartInstance.data.labels = data.slice(0, 5).map((c) => c.label);
+			chartInstance.data.datasets[0].data = data.slice(0, 5).map((c) => c.value);
+			chartInstance.update();
+		} else {
+			chartInstance = new Chart(chartCanvas, {
+				type: 'line',
 				data: {
-					labels: cards.map((c) => c.label),
+					labels: data.slice(0, 5).map((c) => c.label),
 					datasets: [
 						{
 							label: 'Problem',
 							backgroundColor: 'rgb(255, 99, 132)',
 							borderColor: 'rgb(255, 99, 132)',
-							data: cards.map((c) => c.value)
+							data: data.slice(0, 5).map((c) => c.value)
 						}
 					]
 				},
-				options: {}
+				options: {
+					animation: false
+				}
 			});
 		}
 	}
 
-	let draggingCard: number | undefined;
+	let draggingCard: any | undefined;
 	let animatingCards = new Set();
 
-	function swapWith(card: number) {
+	function swapWith(card: any) {
 		if (draggingCard === undefined || draggingCard === card || animatingCards.has(card)) return;
 		animatingCards.add(card);
 		setTimeout(() => animatingCards.delete(card), dragDuration);
+
 		const cardAIndex = cards.indexOf(draggingCard);
 		const cardBIndex = cards.indexOf(card);
+
 		cards[cardAIndex] = card;
 		cards[cardBIndex] = draggingCard;
-
-		// renderChart();
-
-		console.log(cards);
 	}
+
+	$effect(() => {
+		if (cards.length > 0) {
+			renderChart(cards);
+		}
+	});
 </script>
 
 <div class="container">
 	<canvas bind:this={chartCanvas} height="100"></canvas>
-	{#each cards as item (item)}
+
+	{#each cards as item (item.label)}
 		<div
 			class="card"
 			role="none"
